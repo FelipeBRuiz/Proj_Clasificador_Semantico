@@ -1,0 +1,22 @@
+# Entornos y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Salidas temporales
+salidas/
+
+# Modelos descargados localmente
+modelo_local/
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credenciales
+.env

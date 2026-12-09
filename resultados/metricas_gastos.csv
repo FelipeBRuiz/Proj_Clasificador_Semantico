@@ -1,0 +1,5 @@
+version,descripcion,MRR,Recall@1,Recall@3,Recall@5
+v0,TF-IDF (línea base léxica),0.3442,0.2500,0.4000,0.4833
+v1,Ruta normalizada,0.5453,0.4667,0.6167,0.7000
+v2,Ruta normalizada + definición,0.6375,0.5500,0.7000,0.7500
+v3,Ruta normalizada + contexto + definición,0.7208,0.6667,0.7833,0.8000

@@ -1,0 +1,11 @@
+# Dependencias directas del repositorio, con las versiones con que se generaron los resultados.
+pandas==3.0.5
+numpy==2.5.2
+torch==2.13.0
+sentence-transformers==5.7.0
+transformers==5.15.0
+scikit-learn==1.9.0
+# Interfaz (app.py)
+ttkbootstrap==2.2.3
+# Solo para preparacion/extraer_descripciones.py
+pymupdf==1.28.2
