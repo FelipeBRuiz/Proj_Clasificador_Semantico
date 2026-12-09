@@ -1,14 +1,14 @@
 # Clasificador semántico del CCP
 
-Busca el rubro presupuestal que corresponde a una descripción en lenguaje natural dentro del Catálogo de Clasificación Presupuestal (CCP) de Colombia. Cubre los catálogos de gastos e ingresos.
+Busca el rubro presupuestal dentro del Catálogo de Clasificación Presupuestal (CCP) de Colombia, correspondiente a una consulta realizada en lenguaje natural por parte del usuario. Cubre los módulos de gastos e ingresos.
 
-Cada rubro hoja del catálogo se representa como un vector con [EmbeddingGemma-300m](https://huggingface.co/google/embeddinggemma-300m). Una consulta como "pago de nómina de supernumerarios" se codifica con el mismo modelo y se ordenan los rubros por similitud coseno.
+Cada rubro hoja del catálogo se representa como un vector con [EmbeddingGemma-300m](https://huggingface.co/google/embeddinggemma-300m), a su vez, dada una consulta, esta se vectoriza con el mismo modelo y se ordenan los rubros asociados a ella por medio de similitud coseno.
 
-El repositorio incluye una interfaz de escritorio para hacer búsquedas, los catálogos procesados, el conjunto de evaluación, las matrices de las tres mejores representaciones de cada catálogo y el código para recalcular las métricas frente a una línea base TF-IDF o regenerarlas.
+El repositorio incluye una interfaz de escritorio para hacer búsquedas, los catálogos procesados, el conjunto de evaluación, las matrices de las tres mejores representaciones de cada catálogo y el código para recalcular las métricas frente a un modelo base que utiliza TF-IDF.
 
 ## Resultados
 
-Evaluación sobre el conjunto de prueba anotado. El MRR suma 1/rango cuando el código correcto aparece entre los primeros resultados.
+Evaluación sobre el conjunto de prueba correspondiente (Gastos o Ingresos). El Recall@k calcula la proporción de consultas en las que el rubro correcto aparece entre las primeras k opciones sugeridas por el buscador (sin importar el orden), por su parte, el MRR evalúa la localización exacta en la que el sistema ubica la primera respuesta relevante para la consulta i (medida sensible al orden).
 
 Gastos (60 consultas, versión final: v3)
 
@@ -51,7 +51,7 @@ source .venv/bin/activate
 
 En Linux, la interfaz necesita Tkinter, que se instala aparte (`sudo apt install python3-tk` en Ubuntu o Debian). En Windows y macOS viene con Python.
 
-Si tienes GPU NVIDIA, instala primero PyTorch con soporte CUDA usando el comando que indica [pytorch.org](https://pytorch.org/get-started/locally/). Sin GPU, el modelo corre en CPU y este paso se omite. Luego:
+Si tiene GPU NVIDIA, instale primero PyTorch con soporte CUDA usando el comando que indica [pytorch.org](https://pytorch.org/get-started/locally/). Sin GPU, el modelo corre en CPU y este paso se omite. Luego:
 
 ```bash
 pip install -r requirements.txt
@@ -70,7 +70,7 @@ EmbeddingGemma tiene acceso restringido: hay que aceptar los términos de uso de
 hf auth login
 ```
 
-El modelo (unos 1,2 GB) se descarga automáticamente la primera vez que se ejecuta cualquier script y queda en la caché de Hugging Face.
+El modelo (unos 1,2 GB) se descarga automáticamente la primera vez que se ejecuta cualquier script y queda guardado por Hugging Face.
 
 ## Uso
 
@@ -80,11 +80,11 @@ El modelo (unos 1,2 GB) se descarga automáticamente la primera vez que se ejecu
 python app.py
 ```
 
-Elige el módulo (Gastos o Ingresos) y escribe una descripción en lenguaje natural, por ejemplo "compra de papelería y útiles de oficina". La app muestra los 8 rubros más cercanos con su código, nombre y ruta. El botón "Copiar código" lo copia al portapapeles y "Ver descripción" muestra un resumen de la definición del rubro.
+Elija el módulo (Gastos o Ingresos) y escriba una descripción en lenguaje natural, por ejemplo "compra de papelería y útiles de oficina". La app muestra los 8 rubros más cercanos con su código, nombre y ruta. El botón "Copiar código" lo copia al portapapeles y "Ver descripción" muestra un resumen de la definición del rubro.
 
 También se puede buscar por código. Si la consulta es un código con hasta 4 palabras alrededor (por ejemplo `01-02-01`), la app devuelve ese rubro y sus hijos sin pasar por el modelo. Los códigos se comparan sin ceros a la izquierda, así que `1-2-1` y `01-02-001` son equivalentes.
 
-La interfaz usa la versión final de cada dominio (v3 en gastos e ingresos).
+La interfaz usa la versión final de cada módulo presupuestal (v3 en gastos e ingresos).
 
 ### Terminal
 
@@ -125,11 +125,11 @@ Si una matriz no existe, `generar_embeddings.py`, `evaluar.py`, `buscar.py` y `a
 Todas las versiones se definen en `ccp/config.py`. El texto de cada rubro parte de la ruta normalizada (`texto_normalizado`: la ruta jerárquica en minúsculas, sin tildes ni separadores) y puede agregar:
 
 - Definición: texto del manual para el rubro (`descripcion_pdf`).
-- Contexto: descripción breve de uso del rubro, redactada a mano (`contexto`).
+- Contexto: descripción breve de uso del rubro, redactada de forma manual (`contexto`).
 
-Si una versión no agrega definición ni contexto, el contenido es solo la ruta. Si agrega alguno, se arma como `ruta: ... contexto: ... definicion: ...`. En todas las versiones el documento sigue el formato de EmbeddingGemma, `title: {nombre del rubro} | text: {contenido}`, y se codifica con `encode` y normalización L2. Las consultas se codifican con `encode_query`, que antepone `task: search result | query: `.
+Si una versión no agrega definición ni contexto, el contenido es solo la ruta. Si agrega alguno, se arma como `ruta: ... contexto: ... definicion: ...`. En todas las versiones las vectorizaciones siguen el formato de EmbeddingGemma, `title: {nombre del rubro} | text: {contenido}`, para vectorizar los rubros y `task: search result | query: ` para las consultas hechas por el usuario.
 
-La línea base v0 no usa embeddings: vectoriza la ruta normalizada con TF-IDF y compara por similitud coseno.
+El modelo base v0 no usa EmbeddingGemma, sino que vectoriza la ruta normalizada con TF-IDF y compara por similitud coseno.
 
 | Versión | Definición | Contexto |
 |---|---|---|
@@ -137,7 +137,7 @@ La línea base v0 no usa embeddings: vectoriza la ruta normalizada con TF-IDF y 
 | v2 | Sí | |
 | v3 | Sí | Sí |
 
-Las tres versiones son iguales en gastos e ingresos.
+Las tres versiones siguen la misma estructura tanto en gastos como en ingresos.
 
 Ejemplos del texto que se codifica para el rubro 01-01-01-001-001 de gastos:
 
@@ -146,9 +146,9 @@ v1: title: SUELDO BÁSICO | text: gastos de personal planta de personal permanen
 v3: title: SUELDO BÁSICO | text: ruta: gastos de personal planta de personal permanente salario factores salariales comunes sueldo basico contexto: Asignación básica mensual fijada por escala salarial o decreto legal. ... definicion: Corresponde a la parte del salario que se mantiene fija ...
 ```
 
-Estas son las tres mejores representaciones de cada catálogo entre las que se probaron durante el desarrollo. Las demás variantes (ruta en mayúsculas con separadores, otros prefijos de EmbeddingGemma) obtuvieron peores resultados y no se incluyen.
 
 Para probar una variante nueva basta con agregar una entrada al diccionario `VERSIONES` y ejecutar `python evaluar.py --versiones <nueva>`.
+
 
 ## Datos
 
